@@ -727,8 +727,11 @@ function destLoc(moveObj, legalMoveObj, whosTurn) {
 }
 
 // Separate helper for appending moves to <ol> list
-function recordMoveNotation(moveObj, isCheck = null, isCheckamtePassed = null, ambiguityObj) {
+function recordMoveNotation(moveObj, isCheck = null, isCheckamtePassed = null, ambiguityObj, epFile = null) {
     console.log(isCheckamtePassed);
+    if(epFile){
+        moveObj.notation = epFile + "x" + moveObj.notation.slice(-2);
+    }
     if (printedNum % 2 === 1) {
         let ol = document.querySelector("ol");
         const newP = document.createElement('p');
@@ -1773,6 +1776,11 @@ function isMoveLegal(moveObj, whosTurn){
     console.log(oRow);
     console.log(oColumn);
     console.log(possiblePieceIndexes);
+    possiblePieceIndexes = possiblePieceIndexes.filter(([r, c]) => {
+        const code = (moveObj.piece === moveObj.piece.toUpperCase() ? "w" : "b") + moveObj.piece.toLowerCase();
+        const legal = showLegalMoves(r, c, code);
+        return legal.moves.concat(legal.captures).some(([y, x]) => y === row && x === column);
+    });
     if(possiblePieceIndexes.length){
         for(let [r, c] of possiblePieceIndexes){
             console.log(r);
@@ -3798,20 +3806,20 @@ function fullFunction(boardObj){
             }
             if(turnResult && turnResult.draw){
                 mainMsg.textContent = `Draw by ${turnResult.draw}`;
-                recordMoveNotation(indexedMove, isCheck, false, legalMove.ambiguityObj);
+                recordMoveNotation(indexedMove, isCheck, false, legalMove.ambiguityObj, legalMove.EP?.isEP ? files[boardObj.oColumn] : null);
                 indexedMove.isCapture?playSound("capture end"):playSound("end");
                 hasGameEnded = true;
                 return;
             }
             if(turnResult && turnResult.winner){
                 mainMsg.textContent = `We have a winner. Winner is: ${turnResult.winner.toUpperCase()}`;
-                recordMoveNotation(indexedMove, false, true, legalMove.ambiguityObj);
+                recordMoveNotation(indexedMove, false, true, legalMove.ambiguityObj, legalMove.EP?.isEP ? files[boardObj.oColumn] : null);
                 playSound("checkmate");
                 hasGameEnded = true;
                 return;
             }
             moveNum++;
-            recordMoveNotation(indexedMove, isCheck, null, legalMove.ambiguityObj);
+            recordMoveNotation(indexedMove, isCheck, null, legalMove.ambiguityObj, legalMove.EP?.isEP ? files[boardObj.oColumn] : null);
             if(isCheck){
                 console.log("playing sound check");
                 playSound("check");
